@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALAM — The Connected Everything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#131218;
+    --panel:#1c1a27;
+    --panel-2:#241f38;
+    --line:#33304a;
+    --paper:#f1ece2;
+    --muted:#a49fb8;
+    --muted-2:#726d8a;
+    --signal:#e9a23b;
+    --signal-dim: rgba(233,162,59,0.15);
+    --thread:#45d6b0;
+    --thread-dim: rgba(69,214,176,0.15);
+    --danger:#e07a5f;
+    --radius:14px;
+    --maxw:1160px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{
+    font-family:'Space Grotesk', sans-serif;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  p{margin:0;}
+  a{color:inherit;text-decoration:none;}
+  ul{margin:0;padding:0;list-style:none;}
+  button{font-family:inherit;cursor:pointer;}
+  img{max-width:100%;display:block;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .wrap{
+    max-width:var(--maxw);
+    margin:0 auto;
+    padding:0 32px;
+  }
+  ::selection{background:var(--thread); color:var(--ink);}
+
+  /* ---------- focus visibility ---------- */
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--thread);
+    outline-offset:3px;
+  }
+
+  /* ---------- topo texture ---------- */
+  .noise-veil{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(69,214,176,0.06), transparent 40%),
+      radial-gradient(circle at 85% 30%, rgba(233,162,59,0.05), transparent 45%);
+  }
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(19,18,24,0.86);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 32px;
+    max-width:var(--maxw); margin:0 auto;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:9px;
+    background:linear-gradient(135deg, var(--thread), var(--signal));
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk', sans-serif; font-weight:700; color:var(--ink); font-size:16px;
+  }
+  .brand-name{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:19px; letter-spacing:0.01em;}
+  .brand-tag{
+    display:none;
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.06em;
+    color:var(--muted); text-transform:uppercase; margin-left:8px; padding-left:8px; border-left:1px solid var(--line);
+  }
+  @media(min-width:640px){.brand-tag{display:inline;}}
+  .nav-links{display:none; gap:28px; align-items:center;}
+  @media(min-width:900px){.nav-links{display:flex;}}
+  .nav-links a{font-size:14.5px; color:var(--muted); transition:color .15s;}
+  .nav-links a:hover{color:var(--paper);}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 20px; border-radius:999px;
+    font-size:14px; font-weight:600; border:1px solid transparent;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn-primary{background:var(--thread); color:#0d1613;}
+  .btn-primary:hover{transform:translateY(-1px); box-shadow:0 8px 22px rgba(69,214,176,0.28);}
+  .btn-ghost{border-color:var(--line); color:var(--paper); background:transparent;}
+  .btn-ghost:hover{border-color:var(--thread); color:var(--thread);}
+  .menu-toggle{
+    display:flex; background:none; border:1px solid var(--line); border-radius:8px; padding:8px 10px; color:var(--paper);
+  }
+  @media(min-width:900px){.menu-toggle{display:none;}}
+  .mobile-panel{
+    max-height:0; overflow:hidden; transition:max-height .25s ease;
+    border-bottom:1px solid var(--line); background:var(--panel);
+  }
+  .mobile-panel.open{max-height:320px;}
+  .mobile-panel ul{padding:8px 32px 18px; display:flex; flex-direction:column; gap:14px;}
+  .mobile-panel a{font-size:15px; color:var(--muted);}
+
+  /* ---------- rail (signature element) ---------- */
+  .rail{
+    position:fixed; left:26px; top:50%; transform:translateY(-50%);
+    z-index:40; display:none; flex-direction:column; align-items:center;
+    gap:0;
+  }
+  @media(min-width:1080px){.rail{display:flex;}}
+  .rail-track{
+    position:relative; width:2px; background:var(--line);
+    border-radius:2px;
+  }
+  .rail-fill{
+    position:absolute; top:0; left:0; width:100%; background:var(--thread);
+    height:0%; border-radius:2px; transition:height .25s ease;
+  }
+  .rail-stop{
+    position:relative; width:14px; height:14px; margin:0 -6px; z-index:2;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .rail-stops{position:absolute; top:0; left:0; width:2px; height:100%; display:flex; flex-direction:column; justify-content:space-between;}
+  .rail-dot{
+    width:11px; height:11px; border-radius:50%; background:var(--ink);
+    border:2px solid var(--muted-2); transform:translateX(-4.5px);
+    transition:all .25s ease; cursor:pointer;
+  }
+  .rail-dot.active{border-color:var(--thread); background:var(--thread); box-shadow:0 0 0 5px var(--thread-dim);}
+  .rail-label{
+    position:absolute; left:24px; top:50%; transform:translateY(-50%) translateX(-4px);
+    white-space:nowrap; font-family:'IBM Plex Mono', monospace; font-size:10.5px;
+    color:var(--muted); opacity:0; transition:all .18s ease; pointer-events:none;
+  }
+  .rail-dot:hover + .rail-label, .rail-dot.active + .rail-label{opacity:1; transform:translateY(-50%) translateX(0);}
+
+  /* mobile top progress */
+  .top-progress{position:fixed; top:0; left:0; height:2px; background:var(--thread); z-index:60; width:0%; transition:width .1s linear;}
+
+  /* ---------- section shell ---------- */
+  section{position:relative; z-index:1; padding:96px 0;}
+  .section-alt{background:var(--panel);}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em;
+    color:var(--thread); text-transform:uppercase; margin-bottom:18px;
+  }
+  .eyebrow::before{content:''; width:20px; height:1px; background:var(--thread);}
+  .section-head{max-width:640px; margin-bottom:56px;}
+  .section-title{font-size:clamp(28px,3.6vw,40px); font-weight:700; line-height:1.15;}
+  .section-sub{margin-top:16px; color:var(--muted); font-size:16.5px;}
+
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:80px 0 100px; overflow:hidden;}
+  .hero-grid{display:grid; grid-template-columns:1fr; gap:56px; align-items:center;}
+  @media(min-width:960px){.hero-grid{grid-template-columns:1.05fr 0.95fr;}}
+  .hero-title{font-size:clamp(34px,5.4vw,58px); font-weight:700; line-height:1.06;}
+  .hero-title em{font-style:normal; color:var(--thread);}
+  .hero-sub{margin-top:22px; font-size:18px; color:var(--muted); max-width:520px;}
+  .hero-ctas{display:flex; flex-wrap:wrap; gap:14px; margin-top:32px;}
+  .hero-meta{margin-top:34px; display:flex; gap:26px; flex-wrap:wrap;}
+  .hero-meta div{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted-2);}
+  .hero-meta strong{display:block; font-family:'Space Grotesk', sans-serif; font-size:20px; color:var(--paper); font-weight:700;}
+
+  /* scatter -> converge animation */
+  .converge{
+    position:relative; height:360px; border-radius:20px;
+    background:radial-gradient(circle at 30% 20%, rgba(69,214,176,0.10), transparent 55%), var(--panel);
+    border:1px solid var(--line);
+    overflow:hidden;
+  }
+  .chip{
+    position:absolute; display:flex; align-items:center; gap:8px;
+    padding:9px 13px; border-radius:10px; background:var(--panel-2);
+    border:1px solid var(--line); font-size:12.5px; color:var(--muted);
+    font-family:'IBM Plex Mono', monospace;
+    animation:drift 5.5s ease-in-out infinite;
+  }
+  .chip span.dot{width:7px; height:7px; border-radius:50%;}
+  .chip1{top:14%; left:8%; animation-delay:0s;}
+  .chip2{top:8%; right:10%; animation-delay:.7s;}
+  .chip3{top:52%; left:5%; animation-delay:1.4s;}
+  .chip4{bottom:12%; right:6%; animation-delay:2.1s;}
+  .chip5{bottom:20%; left:34%; animation-delay:2.8s;}
+  @keyframes drift{
+    0%,100%{transform:translateY(0px);}
+    50%{transform:translateY(-8px);}
+  }
+  .core{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:96px; height:96px; border-radius:26px;
+    background:linear-gradient(135deg, var(--thread), var(--signal));
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk', sans-serif; font-weight:700; color:var(--ink); font-size:22px;
+    box-shadow:0 0 0 14px rgba(69,214,176,0.07), 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .converge svg{position:absolute; inset:0; width:100%; height:100%;}
+  .converge svg line{stroke:var(--line); stroke-width:1; stroke-dasharray:4 5;}
+
+  /* ---------- problem cards ---------- */
+  .grid-3{display:grid; grid-template-columns:1fr; gap:22px;}
+  @media(min-width:760px){.grid-3{grid-template-columns:repeat(3,1fr);}}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:28px; height:100%;
+  }
+  .card-num{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted-2); margin-bottom:16px;}
+  .card h3{font-size:19px; margin-bottom:10px;}
+  .card p{color:var(--muted); font-size:14.75px;}
+
+  /* ---------- solution tabs ---------- */
+  .tabs{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:32px;}
+  .tab-btn{
+    padding:11px 18px; border-radius:999px; border:1px solid var(--line);
+    background:transparent; color:var(--muted); font-size:14px; font-weight:500;
+    transition:all .15s ease;
+  }
+  .tab-btn.active{background:var(--thread); border-color:var(--thread); color:#0d1613; font-weight:600;}
+  .tab-panel{display:none; grid-template-columns:1fr; gap:36px;}
+  .tab-panel.active{display:grid;}
+  @media(min-width:860px){.tab-panel.active{grid-template-columns:1fr 1fr;}}
+  .tab-copy h3{font-size:24px; margin-bottom:14px;}
+  .tab-copy p{color:var(--muted); margin-bottom:18px;}
+  .tab-copy ul{display:flex; flex-direction:column; gap:10px;}
+  .tab-copy li{display:flex; gap:10px; font-size:14.75px; color:var(--paper);}
+  .tab-copy li::before{content:'—'; color:var(--thread); flex-shrink:0;}
+  .tab-visual{
+    border-radius:var(--radius); border:1px solid var(--line); background:var(--panel);
+    padding:26px; display:flex; flex-direction:column; gap:14px; justify-content:center;
+    min-height:220px;
+  }
+  .badge-row{display:flex; align-items:center; gap:10px; font-family:'IBM Plex Mono', monospace; font-size:12px;}
+  .badge{padding:4px 10px; border-radius:999px; font-size:11px; font-weight:600;}
+  .badge-verified{background:var(--thread-dim); color:var(--thread);}
+  .badge-live{background:var(--signal-dim); color:var(--signal);}
+  .fake-row{display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--panel-2); border-radius:9px; font-size:13.5px;}
+
+  /* ---------- comparison table ---------- */
+  .cmp-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius);}
+  table.cmp{width:100%; border-collapse:collapse; min-width:600px;}
+  table.cmp th, table.cmp td{padding:16px 20px; text-align:left; font-size:14.5px; border-bottom:1px solid var(--line);}
+  table.cmp th{font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); background:var(--panel-2);}
+  table.cmp td:not(:first-child), table.cmp th:not(:first-child){text-align:center;}
+  table.cmp tr:last-child td{border-bottom:none;}
+  table.cmp td.feature{color:var(--paper); font-weight:500;}
+  .yes{color:var(--thread); font-weight:700;}
+  .no{color:var(--muted-2);}
+  table.cmp tr.hl td{background:rgba(69,214,176,0.05);}
+
+  /* ---------- roadmap ---------- */
+  .roadmap{display:flex; flex-direction:column; gap:0;}
+  .rm-item{display:grid; grid-template-columns:64px 1fr; gap:20px; padding:26px 0; border-bottom:1px solid var(--line);}
+  .rm-item:last-child{border-bottom:none;}
+  .rm-num{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:26px; color:var(--muted-2);}
+  .rm-item.active .rm-num{color:var(--thread);}
+  .rm-item h3{font-size:19px; margin-bottom:8px;}
+  .rm-item p{color:var(--muted); font-size:14.75px; margin-bottom:12px;}
+  .rm-tags{display:flex; flex-wrap:wrap; gap:8px;}
+  .rm-tag{font-family:'IBM Plex Mono', monospace; font-size:11px; padding:5px 10px; border-radius:6px; background:var(--panel-2); color:var(--muted);}
+
+  /* ---------- audience toggle ---------- */
+  .aud-switch{display:inline-flex; padding:4px; background:var(--panel); border:1px solid var(--line); border-radius:999px; margin-bottom:36px;}
+  .aud-btn{padding:10px 20px; border-radius:999px; border:none; background:transparent; color:var(--muted); font-size:14px; font-weight:600;}
+  .aud-btn.active{background:var(--signal); color:#241505;}
+  .aud-panel{display:none; grid-template-columns:1fr; gap:20px;}
+  .aud-panel.active{display:grid;}
+  @media(min-width:760px){.aud-panel.active{grid-template-columns:repeat(2,1fr);}}
+
+  /* ---------- SWOT ---------- */
+  .swot-grid{display:grid; grid-template-columns:1fr; gap:16px;}
+  @media(min-width:760px){.swot-grid{grid-template-columns:1fr 1fr;}}
+  .swot-card{border-radius:var(--radius); padding:26px; border:1px solid var(--line);}
+  .swot-s{background:rgba(69,214,176,0.06); border-color:rgba(69,214,176,0.25);}
+  .swot-w{background:rgba(224,122,95,0.06); border-color:rgba(224,122,95,0.25);}
+  .swot-o{background:rgba(233,162,59,0.06); border-color:rgba(233,162,59,0.25);}
+  .swot-t{background:var(--panel-2); border-color:var(--line);}
+  .swot-card h4{font-size:13px; font-family:'IBM Plex Mono', monospace; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:14px;}
+  .swot-s h4{color:var(--thread);} .swot-w h4{color:var(--danger);} .swot-o h4{color:var(--signal);} .swot-t h4{color:var(--muted);}
+  .swot-card ul{display:flex; flex-direction:column; gap:9px;}
+  .swot-card li{font-size:14px; color:var(--paper); padding-left:14px; position:relative;}
+  .swot-card li::before{content:''; position:absolute; left:0; top:8px; width:5px; height:5px; border-radius:50%; background:currentColor; opacity:0.5;}
+
+  /* ---------- market stats ---------- */
+  .stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:20px;}
+  @media(min-width:760px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+  .stat{border:1px solid var(--line); border-radius:var(--radius); padding:24px 20px; background:var(--panel);}
+  .stat-num{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:34px; color:var(--thread);}
+  .stat-label{margin-top:8px; font-size:13px; color:var(--muted);}
+  .validation-list{margin-top:44px; display:grid; grid-template-columns:1fr; gap:16px;}
+  @media(min-width:760px){.validation-list{grid-template-columns:1fr 1fr;}}
+  .validation-item{display:flex; gap:12px; font-size:14.5px; color:var(--muted);}
+  .validation-item strong{color:var(--paper);}
+  .validation-item .mk{color:var(--signal); font-family:'IBM Plex Mono', monospace; flex-shrink:0;}
+
+  /* ---------- CTA / form ---------- */
+  .cta-box{
+    border-radius:20px; border:1px solid var(--line);
+    background:linear-gradient(135deg, rgba(69,214,176,0.08), rgba(233,162,59,0.06)), var(--panel);
+    padding:48px 36px; text-align:center;
+  }
+  @media(min-width:760px){.cta-box{padding:64px 80px;}}
+  .cta-box h2{font-size:clamp(26px,4vw,36px); margin-bottom:14px;}
+  .cta-box p{color:var(--muted); max-width:480px; margin:0 auto 30px;}
+  .waitlist-form{display:flex; flex-direction:column; gap:12px; max-width:420px; margin:0 auto;}
+  @media(min-width:560px){.waitlist-form{flex-direction:row;}}
+  .waitlist-form input{
+    flex:1; padding:13px 16px; border-radius:10px; border:1px solid var(--line);
+    background:var(--ink); color:var(--paper); font-size:14.5px; font-family:inherit;
+  }
+  .waitlist-form input::placeholder{color:var(--muted-2);}
+  .waitlist-form button{
+    padding:13px 22px; border-radius:10px; border:none; background:var(--thread);
+    color:#0d1613; font-weight:600; font-size:14.5px; white-space:nowrap;
+    transition:transform .15s ease;
+  }
+  .waitlist-form button:hover{transform:translateY(-1px);}
+  .form-msg{margin-top:14px; font-size:13.5px; color:var(--thread); font-family:'IBM Plex Mono', monospace; min-height:18px;}
+  .form-msg.error{color:var(--danger);}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line); padding:44px 0;}
+  .footer-row{display:flex; flex-direction:column; gap:20px; align-items:flex-start; justify-content:space-between;}
+  @media(min-width:760px){.footer-row{flex-direction:row; align-items:center;}}
+  .footer-links{display:flex; gap:22px; flex-wrap:wrap;}
+  .footer-links a{color:var(--muted); font-size:13.5px;}
+  .footer-links a:hover{color:var(--thread);}
+  .footer-copy{color:var(--muted-2); font-size:12.5px; font-family:'IBM Plex Mono', monospace;}
+</style>
+</head>
+<body>
+
+<div class="noise-veil"></div>
+<div class="top-progress" id="topProgress"></div>
+
+<!-- signature: vertical metro-line scroll rail -->
+<nav class="rail" id="rail" aria-label="Section progress">
+  <div class="rail-track" style="height:420px;">
+    <div class="rail-fill" id="railFill"></div>
+    <div class="rail-stops" id="railStops"></div>
+  </div>
+</nav>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-name">ALAM</div>
+      <div class="brand-tag">the connected everything</div>
+    </div>
+    <div class="nav-links">
+      <a href="#problem">Problem</a>
+      <a href="#solution">Solution</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#audience">Who it's for</a>
+      <a href="#market">Market</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <a href="#cta" class="btn btn-primary" style="display:none;" id="navCta">Join the pilot</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 5H16M2 9H16M2 13H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-panel" id="mobilePanel">
+    <ul>
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#solution">Solution</a></li>
+      <li><a href="#roadmap">Roadmap</a></li>
+      <li><a href="#audience">Who it's for</a></li>
+      <li><a href="#market">Market</a></li>
+      <li><a href="#cta" class="btn btn-primary" style="width:fit-content;">Join the pilot</a></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">the connected everything</div>
+        <h1 class="hero-title">Every new city starts<br>with <em>eleven apps</em>.<br>We're building the one.</h1>
+        <p class="hero-sub">Housing, daily services, mobility, and community for people moving to a new city — verified, connected, and run from a single app instead of a folder of unrelated ones.</p>
+        <div class="hero-ctas">
+          <a href="#cta" class="btn btn-primary">Join the pilot waitlist</a>
+          <a href="#solution" class="btn btn-ghost">See how it works</a>
+        </div>
+        <div class="hero-meta">
+          <div><strong>2</strong>user groups served</div>
+          <div><strong>4</strong>connected layers</div>
+          <div><strong>1</strong>verification badge</div>
+        </div>
+      </div>
+      <div class="converge reveal" id="convergeBox">
+        <svg viewBox="0 0 400 360" preserveAspectRatio="none">
+          <line x1="60" y1="60" x2="200" y2="180"/>
+          <line x1="330" y1="50" x2="200" y2="180"/>
+          <line x1="50" y1="200" x2="200" y2="180"/>
+          <line x1="340" y1="280" x2="200" y2="180"/>
+          <line x1="160" y1="300" x2="200" y2="180"/>
+        </svg>
+        <div class="chip chip1"><span class="dot" style="background:#e9a23b"></span>Housing</div>
+        <div class="chip chip2"><span class="dot" style="background:#45d6b0"></span>Mobility</div>
+        <div class="chip chip3"><span class="dot" style="background:#e07a5f"></span>Tiffin &amp; laundry</div>
+        <div class="chip chip4"><span class="dot" style="background:#45d6b0"></span>Community</div>
+        <div class="chip chip5"><span class="dot" style="background:#e9a23b"></span>Groceries</div>
+        <div class="core">ALAM</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section id="problem" data-station="Problem">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">01 — why</div>
+        <h2 class="section-title">Three things break when you move cities</h2>
+        <p class="section-sub">The move itself isn't the hard part. Rebuilding a working life from scratch, one disconnected app at a time, is.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card reveal">
+          <div class="card-num">01</div>
+          <h3>The disconnect</h3>
+          <p>Finding a place to live, food to eat, and a way to get around means juggling a different single-purpose app for each — a fragmented routine that adds friction to everyday decisions.</p>
+        </div>
+        <div class="card reveal">
+          <div class="card-num">02</div>
+          <h3>The trust deficit</h3>
+          <p>Without one reliable source to check against, newcomers are exposed to misinformation, scams, and inconsistent service — costing them money and confidence.</p>
+        </div>
+        <div class="card reveal">
+          <div class="card-num">03</div>
+          <h3>The social gap</h3>
+          <p>Moving alone into a PG or hostel is isolating by default. There's rarely a built-in way to meet the people already living down the hall.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOLUTION -->
+  <section class="section-alt" id="solution" data-station="Solution">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">02 — what</div>
+        <h2 class="section-title">One app, four connected layers</h2>
+        <p class="section-sub">Not four features bolted together — one account, one trust badge, one map of everything a new resident needs.</p>
+      </div>
+
+      <div class="tabs" role="tablist" id="tabButtons">
+        <button class="tab-btn active" data-tab="housing">Verified housing</button>
+        <button class="tab-btn" data-tab="services">On-demand services</button>
+        <button class="tab-btn" data-tab="mobility">Integrated mobility</button>
+        <button class="tab-btn" data-tab="community">Community</button>
+      </div>
+
+      <div class="tab-panel active" data-panel="housing">
+        <div class="tab-copy reveal in">
+          <h3>Housing you don't have to gamble on</h3>
+          <p>Every PG, hostel, and rental listed has been physically audited before it earns the ALAM Verified badge.</p>
+          <ul>
+            <li>Photos and floor plans confirmed on-site, not uploaded by the owner</li>
+            <li>Transparent pricing with no hidden brokerage add-ons</li>
+            <li>Verification status visible on every listing, always</li>
+          </ul>
+        </div>
+        <div class="tab-visual reveal in">
+          <div class="badge-row"><span class="badge badge-verified">ALAM Verified</span><span>Audited 14 days ago</span></div>
+          <div class="fake-row"><span>Sundaram PG, Race Course</span><span class="mono" style="color:var(--thread)">₹9,200/mo</span></div>
+          <div class="fake-row"><span>Greenfield Hostel, RS Puram</span><span class="mono" style="color:var(--thread)">₹7,600/mo</span></div>
+          <div class="fake-row"><span>Nila Residency, Peelamedu</span><span class="mono" style="color:var(--thread)">₹8,900/mo</span></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="services">
+        <div class="tab-copy">
+          <h3>Daily life, pre-vetted</h3>
+          <p>A marketplace of local providers for the things every resident needs on repeat.</p>
+          <ul>
+            <li>Tiffin and meal subscriptions from screened kitchens</li>
+            <li>Laundry and housekeeping booked in two taps</li>
+            <li>Grocery delivery tied to your building, not a citywide queue</li>
+          </ul>
+        </div>
+        <div class="tab-visual">
+          <div class="badge-row"><span class="badge badge-live">Live near you</span></div>
+          <div class="fake-row"><span>Amma's Kitchen — Tiffin</span><span class="mono" style="color:var(--signal)">4.8 ★</span></div>
+          <div class="fake-row"><span>QuickWash Laundry</span><span class="mono" style="color:var(--signal)">4.6 ★</span></div>
+          <div class="fake-row"><span>DailyCart Groceries</span><span class="mono" style="color:var(--signal)">4.7 ★</span></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="mobility">
+        <div class="tab-copy">
+          <h3>A shared fleet, built into your building</h3>
+          <p>Partner PGs and hostels get access to a shared fleet of bicycles and scooters, booked and unlocked directly from the app.</p>
+          <ul>
+            <li>No separate rental app or deposit process</li>
+            <li>Pricing bundled with your residence, not surge-priced</li>
+            <li>Short trips covered without owning or renting long-term</li>
+          </ul>
+        </div>
+        <div class="tab-visual">
+          <div class="badge-row"><span class="badge badge-verified">In-house fleet</span></div>
+          <div class="fake-row"><span>Scooter — Bay 2</span><span class="mono" style="color:var(--thread)">Available</span></div>
+          <div class="fake-row"><span>Bicycle — Bay 5</span><span class="mono" style="color:var(--thread)">Available</span></div>
+          <div class="fake-row"><span>Scooter — Bay 1</span><span class="mono" style="color:var(--muted-2)">In use</span></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="community">
+        <div class="tab-copy">
+          <h3>The people already down the hall</h3>
+          <p>An in-app space for residents of the same building to connect, share information, and coordinate — before you even meet them in the hallway.</p>
+          <ul>
+            <li>Building-only threads, not a citywide feed</li>
+            <li>Shared requests: split a cab, split a grocery order</li>
+            <li>AI-suggested resources based on where you live and what you use</li>
+          </ul>
+        </div>
+        <div class="tab-visual">
+          <div class="badge-row"><span class="badge badge-live">Sundaram PG · 12 residents online</span></div>
+          <div class="fake-row"><span>"Anyone splitting an auto to campus?"</span><span class="mono" style="color:var(--muted-2)">2m</span></div>
+          <div class="fake-row"><span>"Laundry pickup moved to 6pm today"</span><span class="mono" style="color:var(--muted-2)">18m</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARISON -->
+  <section id="comparison" data-station="Comparison">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">03 — why not just use five apps</div>
+        <h2 class="section-title">Nobody else connects all four layers</h2>
+        <p class="section-sub">Co-living brands stop at the room. Service apps stop at the delivery. ALAM is the only one that carries a resident through all of it.</p>
+      </div>
+      <div class="cmp-wrap reveal">
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>ALAM</th>
+              <th>Co-living brands<br><span style="font-weight:400;">(Zolo, OYO Life)</span></th>
+              <th>Local service apps<br><span style="font-weight:400;">(Urban Company, Swiggy)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="hl"><td class="feature">Verified housing</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td></tr>
+            <tr><td class="feature">On-demand daily services</td><td class="yes">Yes</td><td class="no">No</td><td class="yes">Yes</td></tr>
+            <tr class="hl"><td class="feature">Integrated in-house mobility</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr><td class="feature">In-app community hub</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr class="hl"><td class="feature">AI-powered personalization</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section class="section-alt" id="roadmap" data-station="Roadmap">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">04 — how</div>
+        <h2 class="section-title">Prove it in one city before scaling to the next</h2>
+        <p class="section-sub">Trust can't be rushed. The rollout is deliberately phased.</p>
+      </div>
+      <div class="roadmap reveal">
+        <div class="rm-item active">
+          <div class="rm-num">01</div>
+          <div>
+            <h3>Pilot &amp; proof of concept</h3>
+            <p>Launch in a single high-density city with a large student and young-professional population, and prove the trust model before expanding.</p>
+            <div class="rm-tags">
+              <span class="rm-tag">Hyper-local partnerships</span>
+              <span class="rm-tag">Feedback loops</span>
+              <span class="rm-tag">ALAM Verified framework</span>
+            </div>
+          </div>
+        </div>
+        <div class="rm-item">
+          <div class="rm-num">02</div>
+          <div>
+            <h3>Scale &amp; expansion</h3>
+            <p>Turn the pilot into a repeatable playbook: systematic partner onboarding, university and HR partnerships, and new service verticals.</p>
+            <div class="rm-tags">
+              <span class="rm-tag">Playbook replication</span>
+              <span class="rm-tag">Campus &amp; HR channels</span>
+              <span class="rm-tag">New revenue lines</span>
+            </div>
+          </div>
+        </div>
+        <div class="rm-item">
+          <div class="rm-num">03</div>
+          <div>
+            <h3>Technology &amp; team</h3>
+            <p>A modular stack that makes new services easy to plug in, backed by City Operations Managers on the ground and a dedicated QA function.</p>
+            <div class="rm-tags">
+              <span class="rm-tag">Modular architecture</span>
+              <span class="rm-tag">City operations</span>
+              <span class="rm-tag">Quality assurance</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIENCE -->
+  <section id="audience" data-station="Audience">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">05 — to whom</div>
+        <h2 class="section-title">Built for two sides of the same move</h2>
+        <p class="section-sub">Everyone arriving needs somewhere to live. Everyone with space to offer needs someone reliable to fill it.</p>
+      </div>
+      <div class="aud-switch" role="tablist">
+        <button class="aud-btn active" data-aud="residents">Residents</button>
+        <button class="aud-btn" data-aud="partners">Partners</button>
+      </div>
+      <div class="aud-panel active" data-audpanel="residents">
+        <div class="card">
+          <h3>New students &amp; employees</h3>
+          <p>Digitally native, used to on-demand everything, and the group most exposed to the problems ALAM solves. They're also constantly renewing — every intake and hiring cycle brings a fresh wave of newcomers.</p>
+        </div>
+        <div class="card">
+          <h3>What they get</h3>
+          <p>One verified starting point instead of five unverified ones — for housing, food, transport, and the people already living around them.</p>
+        </div>
+      </div>
+      <div class="aud-panel" data-audpanel="partners">
+        <div class="card">
+          <h3>Property owners</h3>
+          <p>A pre-screened stream of residents, tools to manage in-house services like mobility, and the brand lift that comes with the ALAM Verified badge.</p>
+        </div>
+        <div class="card">
+          <h3>Local service providers</h3>
+          <p>Direct access to a captive, loyal customer base inside partner buildings — lower marketing cost, higher order density.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SWOT -->
+  <section class="section-alt" id="swot" data-station="SWOT">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">06 — honest read</div>
+        <h2 class="section-title">Where this is strong, and where it's hard</h2>
+        <p class="section-sub">No pitch is complete without the risks. Here's the full picture.</p>
+      </div>
+      <div class="swot-grid reveal">
+        <div class="swot-card swot-s">
+          <h4>Strengths</h4>
+          <ul>
+            <li>One app replaces a stack of single-purpose ones</li>
+            <li>AI and in-house mobility are hard to copy quickly</li>
+            <li>Sharp initial focus on students &amp; new employees</li>
+            <li>Daily-use product drives high retention</li>
+          </ul>
+        </div>
+        <div class="swot-card swot-w">
+          <h4>Weaknesses</h4>
+          <ul>
+            <li>Vendor and PG onboarding takes real time and legwork</li>
+            <li>Every new city means rebuilding the ground network</li>
+            <li>Verification quality has to hold at 100% — no exceptions</li>
+          </ul>
+        </div>
+        <div class="swot-card swot-o">
+          <h4>Opportunities</h4>
+          <ul>
+            <li>Urban migration for education and work keeps growing</li>
+            <li>Smart-lock and IoT integration inside partner PGs</li>
+            <li>Natural expansion into jobs, events, and local travel</li>
+            <li>Subscription tier for premium features</li>
+          </ul>
+        </div>
+        <div class="swot-card swot-t">
+          <h4>Threats</h4>
+          <ul>
+            <li>Well-funded incumbents could copy the model</li>
+            <li>Customer acquisition cost in a crowded app market</li>
+            <li>Local housing and mobility regulations vary by city</li>
+            <li>A slowdown in student/employee migration hits volume</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARKET -->
+  <section id="market" data-station="Market">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">07 — market signal</div>
+        <h2 class="section-title">The demand is already visible</h2>
+        <p class="section-sub">Early survey work with new residents points at the same four gaps, over and over.</p>
+      </div>
+      <div class="stat-grid reveal">
+        <div class="stat"><div class="stat-num" data-count="4">0</div><div class="stat-label">unconnected apps used per resident, on average</div></div>
+        <div class="stat"><div class="stat-num" data-count="2">0</div><div class="stat-label">user groups with distinct, high-value needs</div></div>
+        <div class="stat"><div class="stat-num" data-count="1">0</div><div class="stat-label">verification badge that carries across every listing</div></div>
+        <div class="stat"><div class="stat-num" data-count="100" data-suffix="%">0</div><div class="stat-label">of pilot partners physically audited before launch</div></div>
+      </div>
+      <div class="validation-list">
+        <div class="validation-item"><span class="mk">→</span><span><strong>Consolidation is wanted.</strong> Residents juggling multiple apps consistently say they'd rather have one.</span></div>
+        <div class="validation-item"><span class="mk">→</span><span><strong>Trust is the gap.</strong> Dissatisfaction with unverified housing choices is the single most common complaint.</span></div>
+        <div class="validation-item"><span class="mk">→</span><span><strong>Mobility and community are underserved.</strong> Short-distance transport and a way to meet housemates are both missing today.</span></div>
+        <div class="validation-item"><span class="mk">→</span><span><strong>The audience keeps renewing.</strong> Every academic year and hiring cycle brings a new wave of the exact users ALAM is built for.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta" data-station="Join">
+    <div class="wrap">
+      <div class="cta-box reveal">
+        <div class="eyebrow" style="justify-content:center;">08 — join early</div>
+        <h2>Be first through the door in the pilot city</h2>
+        <p>Leave your email and we'll reach out when ALAM opens for early residents and partners.</p>
+        <form class="waitlist-form" id="waitlistForm" novalidate>
+          <input type="email" id="waitlistEmail" placeholder="you@email.com" required aria-label="Email address">
+          <button type="submit">Notify me</button>
+        </form>
+        <div class="form-msg" id="formMsg"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-name">ALAM</div>
+    </div>
+    <div class="footer-links">
+      <a href="#problem">Problem</a>
+      <a href="#solution">Solution</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#swot">SWOT</a>
+      <a href="#cta">Join the pilot</a>
+    </div>
+    <div class="footer-copy">© 2026 Project ALAM — the connected everything.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---------- mobile menu ----------
+  var menuToggle = document.getElementById('menuToggle');
+  var mobilePanel = document.getElementById('mobilePanel');
+  menuToggle.addEventListener('click', function(){
+    var open = mobilePanel.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  mobilePanel.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(){ mobilePanel.classList.remove('open'); });
+  });
+
+  // ---------- reveal on scroll ----------
+  var revealEls = document.querySelectorAll('.reveal');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(function(el){ io.observe(el); });
+
+  // ---------- rail (signature scroll element) ----------
+  var stations = Array.prototype.slice.call(document.querySelectorAll('[data-station]'));
+  var railStops = document.getElementById('railStops');
+  var railFill = document.getElementById('railFill');
+  var dots = [];
+  stations.forEach(function(s, i){
+    var wrapDot = document.createElement('div');
+    wrapDot.style.position = 'relative';
+    var dot = document.createElement('div');
+    dot.className = 'rail-dot';
+    dot.setAttribute('role','button');
+    dot.setAttribute('tabindex','0');
+    dot.addEventListener('click', function(){
+      s.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    var label = document.createElement('div');
+    label.className = 'rail-label';
+    label.textContent = s.getAttribute('data-station');
+    wrapDot.appendChild(dot);
+    wrapDot.appendChild(label);
+    railStops.appendChild(wrapDot);
+    dots.push(dot);
+  });
+
+  function updateRail(){
+    var scrollTop = window.scrollY;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = Math.min(100, Math.max(0, (scrollTop/docHeight)*100));
+    document.getElementById('topProgress').style.width = pct + '%';
+
+    var railHeight = railFill.parentElement.clientHeight;
+    railFill.style.height = pct + '%';
+
+    var activeIdx = 0;
+    var viewMid = scrollTop + window.innerHeight*0.35;
+    stations.forEach(function(s, i){
+      if(s.offsetTop <= viewMid){ activeIdx = i; }
+    });
+    dots.forEach(function(d, i){ d.classList.toggle('active', i === activeIdx); });
+  }
+  window.addEventListener('scroll', updateRail, {passive:true});
+  window.addEventListener('resize', updateRail);
+  updateRail();
+
+  // ---------- nav CTA appears after hero ----------
+  var navCta = document.getElementById('navCta');
+  var hero = document.getElementById('hero');
+  var io2 = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      navCta.style.display = e.isIntersecting ? 'none' : 'inline-flex';
+    });
+  }, { threshold: 0 });
+  io2.observe(hero);
+
+  // ---------- feature tabs ----------
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  var tabPanels = document.querySelectorAll('.tab-panel');
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabBtns.forEach(function(b){ b.classList.remove('active'); });
+      tabPanels.forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelector('.tab-panel[data-panel="'+btn.dataset.tab+'"]').classList.add('active');
+    });
+  });
+
+  // ---------- audience switch ----------
+  var audBtns = document.querySelectorAll('.aud-btn');
+  var audPanels = document.querySelectorAll('.aud-panel');
+  audBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      audBtns.forEach(function(b){ b.classList.remove('active'); });
+      audPanels.forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelector('.aud-panel[data-audpanel="'+btn.dataset.aud+'"]').classList.add('active');
+    });
+  });
+
+  // ---------- counters ----------
+  var counters = document.querySelectorAll('.stat-num');
+  var counted = new WeakSet();
+  var io3 = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting && !counted.has(e.target)){
+        counted.add(e.target);
+        var target = parseInt(e.target.dataset.count, 10);
+        var suffix = e.target.dataset.suffix || '';
+        var start = 0;
+        var duration = 900;
+        var startTime = null;
+        function step(ts){
+          if(!startTime) startTime = ts;
+          var progress = Math.min((ts-startTime)/duration, 1);
+          var val = Math.floor(progress*(target-start)+start);
+          e.target.textContent = val + suffix;
+          if(progress < 1){ requestAnimationFrame(step); }
+        }
+        requestAnimationFrame(step);
+      }
+    });
+  }, { threshold: 0.4 });
+  counters.forEach(function(c){ io3.observe(c); });
+
+  // ---------- waitlist form ----------
+  var form = document.getElementById('waitlistForm');
+  var msg = document.getElementById('formMsg');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var email = document.getElementById('waitlistEmail').value.trim();
+    var re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if(!re.test(email)){
+      msg.textContent = 'Enter a valid email to join the waitlist.';
+      msg.classList.add('error');
+      return;
+    }
+    msg.classList.remove('error');
+    msg.textContent = "You're on the list — we'll reach out before the pilot opens.";
+    form.querySelector('input').value = '';
+    form.querySelector('button').textContent = 'Added ✓';
+    setTimeout(function(){ form.querySelector('button').textContent = 'Notify me'; }, 2200);
+  });
+})();
+</script>
+</body>
+</html>
